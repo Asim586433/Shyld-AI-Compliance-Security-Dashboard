@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shyld AI | Security & Compliance Dashboard</title>
+    <style>
+        :root {
+            --primary: #0f172a; /* Slate 900 */
+            --primary-light: #1e293b; /* Slate 800 */
+            --accent: #0ea5e9; /* Sky 500 */
+            --accent-hover: #0284c7;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-light: #f1f5f9;
+            --text-dark: #334155;
+            --text-light: #94a3b8;
+            --white: #ffffff;
+            --border: #e2e8f0;
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { display: flex; height: 100vh; background-color: var(--bg-light); color: var(--text-dark); overflow: hidden; }
+
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-width);
+            background-color: var(--primary);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: transform 0.3s ease;
+        }
+
+        .brand {
+            padding: 20px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-bottom: 1px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand span { color: var(--accent); }
+
+        nav { flex: 1; padding-top: 20px; overflow-y: auto; }
+        
+        nav button {
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-light);
+            padding: 15px 20px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        nav button:hover, nav button.active {
+            background-color: var(--primary-light);
+            color: var(--white);
+            border-left: 4px solid var(--accent);
+        }
+
+        nav button svg { width: 18px; height: 18px; fill: currentColor; }
+
+        .user-profile {
+            padding: 20px;
+            border-top: 1px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            position: relative;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 { font-size: 1.8rem; color: var(--primary); }
+        h2 { font-size: 1.4rem; color: var(--primary); margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        h3 { font-size: 1.1rem; color: var(--text-dark); margin: 15px 0 10px; }
+
+        /* Cards & Layout */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        
+        .card {
+            background: var(--white);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .stat-card { display: flex; align-items: center; justify-content: space-between; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: var(--primary); }
+        .stat-label { color: var(--text-light); font-size: 0.9rem; }
+
+        /* Buttons & Interactions */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: var(--white); }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-dark); }
+        .btn-outline:hover { border-color: var(--text-dark); }
+        .btn-danger { background: #fee2e2; color: var(--danger); }
+        .btn-success { background: #d1fae5; color: var(--success); }
+
+        /* Sections (Tab Logic) */
+        .section { display: none; animation: fadeIn 0.3s ease; }
+        .section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Specific Components */
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .badge-success { background: #d1fae5; color: var(--success); }
+        .badge-warning { background: #fef3c7; color: var(--warning); }
+        .badge-danger { background: #fee2e2; color: var(--danger); }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        th { color: var(--text-light); font-weight: 600; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9rem; font-weight: 500; }
+        input, select, textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem; }
+        input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+        /* Simulation */
+        .progress-container { width: 100%; background-color: var(--bg-light); border-radius: 4px; height: 10px; overflow: hidden; margin-top: 10px; display: none; }
+        .progress-bar { height: 100%; width: 0%; background-color: var(--success); transition: width 0.2s; }
+        
+        /* Toast Notification */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        .toast {
+            background: var(--primary); color: var(--white); padding: 12px 20px; border-radius: 6px; margin-top: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        /* IoT Diagram */
+        .iot-diagram {
+            background: #1e293b; padding: 20px; border-radius: 8px; color: white;
+            display: flex; justify-content: space-between; align-items: center;
+            position: relative; overflow: hidden;
+        }
+        .node { text-align: center; z-index: 2; }
+        .node-icon { font-size: 2rem; margin-bottom: 5px; display: block; }
+        .connection { position: absolute; top: 50%; left: 0; width: 100%; height: 2px; background: #475569; z-index: 1; }
+        .packet {
+            position: absolute; top: 50%; width: 8px; height: 8px; background: var(--accent); border-radius: 50%;
+            transform: translateY(-50%); z-index: 3; opacity: 0;
+        }
+        .packet.active { opacity: 1; animation: moveData 2s linear infinite; }
+        @keyframes moveData { 0% { left: 15%; } 100% { left: 85%; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside>
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Shyld<span>AI</span>
+        </div>
+        <nav>
+            <button class="active" onclick="showSection('dashboard', this)">
+                <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                Dashboard
+            </button>
+            <button onclick="showSection('questionnaire', this)">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                IT Questionnaire
+            </button>
+            <button onclick="showSection('soc2', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                SOC 2 Readiness
+            </button>
+            <button onclick="showSection('iot', this)">
+                <svg viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 0 0-6 0zm-4-4l2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+                IoT & Edge Plan
+            </button>
+            <button onclick="showSection('gcp', this)">
+                <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+                GCP Security Review
+            </button>
+            <button onclick="showSection('docs', this)">
+                <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>
+                Documentation
+            </button>
+        </nav>
+        <div class="user-profile">
+            <div class="avatar">SE</div>
+            <div>
+                <div>Senior Engineer</div>
+                <div style="font-size: 0.75rem; color: var(--text-light);">Shyld AI</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+        
+        <!-- Header -->
+        <header>
+            <h1 id="page-title">Project Dashboard</h1>
+            <div>
+                <button class="btn btn-outline" onclick="window.print()">Print Report</button>
+                <button class="btn btn-primary" onclick="showToast('Sync with Vanta complete')">Sync Status</button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD SECTION -->
+        <section id="dashboard" class="section active">
+            <div class="grid">
+                <div class="card stat-card">
+                    <div>
+                        <div class="stat-value">94%</div>
+                        <div class="stat-label">SOC 2 Readiness</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <div class="card stat-card">
+                    <div>
+                        <div class="stat-value">3</div>
+                        <div class="stat-label">Critical GCP Findings</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="card stat-card">
+                    <div>
+                        <div class="stat-value">100%</div>
+                        <div class="stat-label">Encryption Standard</div>
+                    </div>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Project Status</h2>
+                <p style="margin-bottom: 20px; color: var(--text-dark);">All deliverables have been generated. Ready for handoff to Hospital IT.</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Deliverable</th>
+                            <th>Status</th>
+                            <th>Last Updated</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>IT Security Questionnaire</td>
+                            <td><span class="badge badge-success">Complete</span></td>
+                            <td>Oct 26, 2023</td>
+                            <td><button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="showSection('questionnaire', document.querySelectorAll('nav button')[1])">View</button></td>
+                        </tr>
+                        <tr>
+                            <td>SOC 2 Readiness Doc</td>
+                            <td><span class="badge badge-warning">In Review</span></td>
+                            <td>Oct 25, 2023</td>
+                            <td><button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="showSection('soc2', document.querySelectorAll('nav button')[2])">View</button></td>
+                        </tr>
+                        <tr>
+                            <td>IoT Device Plan</td>
+                            <td><span class="badge badge-success">Approved</span></td>
+                            <td>Oct 24, 2023</td>
+                            <td><button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.8rem;" onclick="showSection('iot', document.querySelectorAll('nav button')[3])">View</button></td>
+                        </tr>
+                        <tr>
+                            <td>GCP Security Review</td>
+                            <td><span class="badge badge-danger">Action Required</span></td>
+                            <td>Oct 26, 2023</td>
+                            <td><button class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;" onclick="showSection('gcp', document.querySelectorAll('nav button')[4])">Fix Issues</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- QUESTIONNAIRE SECTION -->
+        <section id="questionnaire" class="section">
+            <div class="card">
+                <h2>Hospital IT Security Questionnaire</h2>
+                <p class="text-light">Responses generated for Shyld AI.</p>
+                <br>
+                <form onsubmit="event.preventDefault(); showToast('Questionnaire Submitted');">
+                    <div class="form-group">
+                        <label>Company Overview</label>
+                        <textarea rows="3" readonly>Shyld AI is a healthcare technology company dedicated to improving patient outcomes through privacy-preserving edge AI.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Encryption Standards (At Rest)</label>
+                        <input type="text" value="AES-256" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Encryption Standards (In Transit)</label>
+                        <input type="text" value="TLS 1.2+ / TLS 1.3" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Access Control Model</label>
+                        <input type="text" value="RBAC with MFA and SSO/SAML support" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Incident Response SLA</label>
+                        <input type="text" value="Notification within 24 hours of confirmed breach" readonly>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Mark as Sent</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SOC 2 SECTION -->
+        <section id="soc2" class="section">
+            <div class="grid">
+                <div class="card">
+                    <h3>Readiness Score</h3>
+                    <div style="position: relative; width: 150px; height: 150px; margin: 20px auto; border-radius: 50%; background: conic-gradient(var(--success) 0% 94%, var(--bg-light) 94% 100%); display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 120px; height: 120px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+                            <span style="font-size: 1.5rem; font-weight: bold;">94%</span>
+                        </div>
+                    </div>
+                    <p style="text-align: center; color: var(--text-light);">Auditor: Vanta</p>
+                </div>
+                <div class="card">
+                    <h3>Gaps Identified</h3>
+                    <ul style="list-style: none; margin-top: 10px;">
+                        <li style="margin-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                            <span style="color: var(--warning);">⚠</span> 
+                            <div>
+                                <strong>Background Checks</strong>
+                                <div style="font-size: 0.8rem;">International hires pending verification.</div>
+                            </div>
+                        </li>
+                        <li style="margin-bottom: 10px; display: flex; align-items: center; gap: 10px;">
+                            <span style="color: var(--warning);">⚠</span>
+                            <div>
+                                <strong>EDR Quarantine</strong>
+                                <div style="font-size: 0.8rem;">Silent mode not auto-quarantining.</div>
+                            </div>
+                        </li>
+                        <li style="display: flex; align-items: center; gap: 10px;">
+                            <span style="color: var(--warning);">⚠</span>
+                            <div>
+                                <strong>Vendor Risk</strong>
+                                <div style="font-size: 0.8rem;">AI API vendor questionnaire missing.</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Control Mapping</h3>
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Control Activity</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>AC-01</td><td>Enforce MFA for all access</td><td><span class="badge badge-success">Passing</span></td></tr>
+                        <tr><td>AC-02</td><td>Provisioning via HRIS</td><td><span class="badge badge-success">Passing</span></td></tr>
+                        <tr><td>DE-01</td><td>Laptop Encryption (BitLocker)</td><td><span class="badge badge-success">Passing</span></td></tr>
+                        <tr><td>AU-01</td><td>Cloud Audit Logs to SIEM</td><td><span class="badge badge-success">Passing</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- IOT SECTION -->
+        <section id="iot" class="section">
+            <div class="card">
+                <h2>Edge Device Security Simulator</h2>
+                
+                <!-- Interactive Diagram -->
+                <div class="iot-diagram" style="margin-bottom: 20px;">
+                    <div class="connection"></div>
+                    <div id="data-packet" class="packet"></div>
+                    
+                    <div class="node">
+                        <span class="node-icon">🏥</span>
+                        <div>Hospital Device</div>
+                        <div style="font-size: 0.7rem; color: #94a3b8;">TLS 1.3</div>
+                    </div>
+                    
+                    <div class="node">
+                        <span class="node-icon">📡</span>
+                        <div>LTE / 5G</div>
+                        <div style="font-size: 0.7rem; color: #94a3b8;">Private APN</div>
+                    </div>
+                    
+                    <div class="node">
+                        <span class="node-icon">☁️</span>
+                        <div>Shyld Cloud</div>
+                        <div style="font-size: 0.7rem; color: #94a3b8;">GCP VPC</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 20px; align-items: flex-start;">
+                    <div style="flex: 1;">
+                        <h3>Actions</h3>
+                        <div style="margin-bottom: 15px;">
+                            <label>Simulate Event</label>
+                            <button class="btn btn-outline" onclick="triggerPacket()">Transmit Data</button>
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <label>OTA Update</label>
+                            <button class="btn btn-primary" id="ota-btn" onclick="startOTA()">Push Firmware Update v2.1</button>
+                            <div id="ota-progress" class="progress-container">
+                                <div class="progress-bar" id="ota-bar"></div>
+                            </div>
+                            <div id="ota-status" style="font-size: 0.8rem; margin-top: 5px; color: var(--text-light);"></div>
+                        </div>
+                    </div>
+
+                    <div style="flex: 1; border-left: 1px solid var(--border); padding-left: 20px;">
+                        <h3>Device Security Specs</h3>
+                        <ul style="font-size: 0.9rem; padding-left: 20px; line-height: 1.6;">
+                            <li><strong>Identity:</strong> X.509 Certificates (mTLS)</li>
+                            <li><strong>Storage:</strong> Read-only Filesystem (SquashFS)</li>
+                            <li><strong>Hardware:</strong> Secure Element (TPM)</li>
+                            <li><strong>Network:</strong> Outbound only. No listening ports.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GCP SECTION -->
+        <section id="gcp" class="section">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>GCP Security Review Findings</h2>
+                    <span class="badge badge-danger">3 Critical</span>
+                </div>
+                <table style="margin-top: 20px;">
+                    <thead>
+                        <tr>
+                            <th>Priority</th>
+                            <th>Finding</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr id="row-p1">
+                            <td><span class="badge badge-danger">P1</span></td>
+                            <td>Service Account has "Editor" role</td>
+                            <td>Cloud SQL</td>
+                            <td class="status-text" style="color: var(--danger);">Open</td>
+                            <td><button class="btn btn-primary" onclick="remediate('row-p1', this)">Apply Fix</button></td>
+                        </tr>
+                        <tr id="row-p2">
+                            <td><span class="badge badge-danger">P1</span></td>
+                            <td>Unauthenticated requests allowed</td>
+                            <td>Cloud Run</td>
+                            <td class="status-text" style="color: var(--danger);">Open</td>
+                            <td><button class="btn btn-primary" onclick="remediate('row-p2', this)">Apply Fix</button></td>
+                        </tr>
+                        <tr id="row-p3">
+                            <td><span class="badge badge-warning">P2</span></td>
+                            <td>Storage bucket open to "allUsers"</td>
+                            <td>Storage</td>
+                            <td class="status-text" style="color: var(--danger);">Open</td>
+                            <td><button class="btn btn-primary" onclick="remediate('row-p3', this)">Apply Fix</button></td>
+                        </tr>
+                        <tr id="row-p4">
+                            <td><span class="badge badge-success">Low</span></td>
+                            <td>Authorized Views not implemented</td>
+                            <td>BigQuery</td>
+                            <td class="status-text" style="color: var(--success);">Resolved</td>
+                            <td><button class="btn btn-outline" disabled>Fixed</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- DOCUMENTATION SECTION -->
+        <section id="docs" class="section">
+            <div class="grid">
+                <div class="card">
+                    <h3>Policy Documents</h3>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="padding: 10px 0; border-bottom: 1px solid var(--border);">📄 Incident Response Runbook</li>
+                        <li style="padding: 10px 0; border-bottom: 1px solid var(--border);">📄 Access Control Policy</li>
+                        <li style="padding: 10px 0; border-bottom: 1px solid var(--border);">📄 Vendor Risk Assessment Template</li>
+                        <li style="padding: 10px 0;">📄 Internal Ops & MDM Policy</li>
+                    </ul>
+                    <button class="btn btn-outline" style="margin-top: 15px; width: 100%;">Download All (ZIP)</button>
+                </div>
+                <div class="card" style="grid-column: span 2;">
+                    <h3>Network Architecture Description</h3>
+                    <div style="background: var(--bg-light); padding: 15px; border-radius: 6px; font-family: monospace; font-size: 0.9rem; white-space: pre;">
+1. Hospital Network (Shyld Edge Devices)
+      |
+      | (mTLS / LTE / WiFi)
+      V
+2. Cloud Load Balancer (GCP)
+      |
+      | (Private IP)
+      V
+3. Cloud Run Services (App Logic)
+      |      |
+      |      | (Serverless Connector)
+      |      V
+      |   Cloud SQL (Postgres)
+      |
+      | (Private Service Connect)
+      V
+   BigQuery (Analytics)</div>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 20px;">
+                <h3>Security Whitepaper Summary</h3>
+                <p>Shyld AI is architected with a "Security First" and "Privacy by Design" methodology. Our infrastructure is built on Google Cloud Platform (GCP), adhering to HIPAA, NIST 800-53, and SOC 2 frameworks.</p>
+                <ul>
+                    <li><strong>Data Protection:</strong> AES-256 at rest, TLS 1.3 in transit.</li>
+                    <li><strong>Identity:</strong> Integration with Hospital SSO (Okta/Azure AD).</li>
+                    <li><strong>Edge Processing:</strong> Heavy AI computation occurs on the device to minimize data transmission.</li>
+                </ul>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // Navigation Logic
+        function showSection(sectionId, btnElement) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(sec => {
+                sec.classList.remove('active');
+            });
+            // Show target section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update Header Title
+            const titles = {
+                'dashboard': 'Project Dashboard',
+                'questionnaire': 'IT Questionnaire',
+                'soc2': 'SOC 2 Readiness',
+                'iot': 'IoT & Edge Security',
+                'gcp': 'Cloud Security Review',
+                'docs': 'Documentation'
+            };
+            document.getElementById('page-title').innerText = titles[sectionId];
+
+            // Update Nav Buttons
+            if (btnElement) {
+                document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+                btnElement.classList.add('active');
+            }
+        }
+
+        // Toast Notification Logic
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<span>✔</span> ${message}`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // GCP Remediation Simulation
+        function remediate(rowId, btn) {
+            const row = document.getElementById(rowId);
+            const statusText = row.querySelector('.status-text');
+            
+            // Simulate processing
+            btn.innerText = 'Applying...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                statusText.innerText = 'Fixed';
+                statusText.style.color = 'var(--success)';
+                btn.innerText = 'Fixed';
+                btn.className = 'btn btn-success';
+                showToast('GCP Control Remediacted Successfully');
+                
+                // Update Dashboard Count (Simulation)
+                if(rowId.startsWith('row-p')) {
+                   // Visual cue only
+                }
+            }, 1500);
+        }
+
+        // IoT Simulation Logic
+        function triggerPacket() {
+            const packet = document.getElementById('data-packet');
+            packet.classList.remove('active');
+            void packet.offsetWidth; // Trigger reflow
+            packet.classList.add('active');
+            showToast('PHI Data Transmitted Securely');
+        }
+
+        function startOTA() {
+            const btn = document.getElementById('ota-btn');
+            const progressContainer = document.getElementById('ota-progress');
+            const bar = document.getElementById('ota-bar');
+            const status = document.getElementById('ota-status');
+
+            btn.disabled = true;
+            progressContainer.style.display = 'block';
+            status.innerText = 'Signing firmware...';
+            
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 100) {
+                    clearInterval(interval);
+                    status.innerText = 'Update Complete. Verifying Signature...';
+                    setTimeout(() => {
+                        status.innerText = 'Device Rebooted. Version v2.1 Active.';
+                        status.style.color = 'var(--success)';
+                        showToast('OTA Update Successful');
+                        btn.disabled = false;
+                    }, 1000);
+                } else {
+                    width += 5;
+                    bar.style.width = width + '%';
+                    if(width === 50) status.innerText = 'Transferring encrypted package...';
+                }
+            }, 100);
+        }
+    </script>
+</body>
+</html>
